@@ -1,4 +1,4 @@
-
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
 import { connectDB } from "@/lib/db";
@@ -9,19 +9,17 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function PublicReportPage({
-  params,
-}: PageProps) {
+async function ReportContent({ params }: PageProps) {
   const { id } = await params;
 
-  // Only accept our generated ID format
+  // Validate generated public ID
   if (!/^[a-f0-9]{32}$/.test(id)) {
     notFound();
   }
 
   await connectDB();
 
-  // Fetch ONLY public information
+  // Fetch only public information
   const savedReport = await Report.findOne({
     publicId: id,
   })
@@ -49,7 +47,6 @@ export default async function PublicReportPage({
 
   return (
     <main className="min-h-screen bg-[#080B14] px-4 py-16 text-white">
-
       <div className="mx-auto max-w-5xl">
 
         <div className="mb-10">
@@ -62,14 +59,12 @@ export default async function PublicReportPage({
           </h1>
 
           <p className="mt-3 text-gray-400">
-            View the AI workload cost analysis and
-            optimisation recommendations.
+            View the AI workload cost analysis and optimisation recommendations.
           </p>
         </div>
 
         {/* Savings Metrics */}
         <div className="grid gap-5 sm:grid-cols-2">
-
           {[
             {
               title: "Current Monthly Spending",
@@ -101,7 +96,6 @@ export default async function PublicReportPage({
               </h2>
             </div>
           ))}
-
         </div>
 
         {/* Model Recommendations */}
@@ -111,7 +105,6 @@ export default async function PublicReportPage({
           </h2>
 
           <div className="grid gap-5 md:grid-cols-3">
-
             {report.recommendedModels.slice(0, 3).map((model) => (
               <div
                 key={model.name}
@@ -136,52 +129,46 @@ export default async function PublicReportPage({
                 )}
               </div>
             ))}
-
           </div>
         </section>
 
         {/* Optimisation Savings */}
         <section className="mt-12 rounded-2xl border border-white/10 bg-[#101725] p-6">
-
           <h2 className="mb-6 text-2xl font-bold">
             Savings by Optimisation Technique
           </h2>
 
-          {report.techniqueSavings.map((item) => (
-            <div key={item.technique} className="mb-5">
+          {report.techniqueSavings.map((item) => {
+            const maxSavings = Math.max(
+              ...report.techniqueSavings.map(
+                (saving) => saving.savings
+              ),
+              1
+            );
 
-              <div className="mb-2 flex justify-between text-sm">
-                <span>{item.technique}</span>
-                <span className="text-emerald-400">
-                  {money(item.savings)}
-                </span>
-              </div>
+            return (
+              <div key={item.technique} className="mb-5">
+                <div className="mb-2 flex justify-between text-sm">
+                  <span>{item.technique}</span>
+                  <span className="text-emerald-400">
+                    {money(item.savings)}
+                  </span>
+                </div>
 
-              <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                <div
-                  className="h-full rounded-full bg-cyan-400"
-                  style={{
-                    width: `${
-                      Math.max(
+                <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-cyan-400"
+                    style={{
+                      width: `${Math.max(
                         0,
-                        Math.min(
-                          100,
-                          item.savings /
-                            Math.max(
-                              ...report.techniqueSavings.map(
-                                (saving) => saving.savings
-                              ),
-                              1
-                            ) * 100
-                        )
+                        Math.min(100, (item.savings / maxSavings) * 100)
                       )}%`,
-                  }}
-                />
+                    }}
+                  />
+                </div>
               </div>
-
-            </div>
-          ))}
-
+            );
+          })}
         </section>
 
         <p className="mt-10 text-center text-sm text-gray-500">
@@ -190,5 +177,19 @@ export default async function PublicReportPage({
 
       </div>
     </main>
+  );
+}
+
+export default function PublicReportPage({ params }: PageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-[#080B14] text-cyan-400">
+          Loading AI savings report...
+        </main>
+      }
+    >
+      <ReportContent params={params} />
+    </Suspense>
   );
 }
