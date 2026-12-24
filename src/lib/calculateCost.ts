@@ -38,9 +38,11 @@ export interface CostBreakdown {
 }
 
 export const MODEL_PRICING: Record<string, ModelPricing> = {
-
+  "test-model": {
+    inputPricePerMillion: 2,
+    outputPricePerMillion: 8,
+  },
 };
-
 export const DEFAULT_OPTIMIZATION_SETTINGS: OptimizationSettings = {
   cacheSavingsRate: 0.50,
   batchSavingsRate: 0.50,
