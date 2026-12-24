@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { useState } from "react";
@@ -13,11 +11,16 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import { calculateWorkloadCost } from "@/lib/calculateCost";
+import { calculateCost } from "@/lib/calculateCost";
 
-type Workload = Parameters<typeof calculateWorkloadCost>[0];
+type Workload = Parameters<typeof calculateCost>[0];
+type WorkloadFormData = Workload & {
+  outputTokensPerRequest: number | null;
+  taskType: string;
+  qualityRequirements: string;
+};
 
-const initialWorkload: Workload = {
+const initialWorkload: WorkloadFormData = {
   provider: null,
   model: null,
   monthlyRequests: null,
@@ -31,21 +34,20 @@ export default function WorkloadForm() {
   const router = useRouter();
 
   const [description, setDescription] = useState(
-    "I run a customer support chatbot with 40,000 requests per month. I use GPT-4o-mini and have a long system prompt."
+    "I run a customer support chatbot with 40,000 requests per month. I use GPT-4o-mini and have a long system prompt.",
   );
 
-  const [workload, setWorkload] =
-    useState<Workload>(initialWorkload);
+  const [workload, setWorkload] = useState<WorkloadFormData>(initialWorkload);
 
   const [loading, setLoading] = useState(false);
   const [analyzed, setAnalyzed] = useState(false);
   const [error, setError] = useState("");
 
   const updateField = (
-    field: keyof Workload,
-    value: string | number | null
+    field: keyof WorkloadFormData,
+    value: string | number | null,
   ) => {
-    setWorkload((previous: Workload) => ({
+    setWorkload((previous: WorkloadFormData) => ({
       ...previous,
       [field]: value,
     }));
@@ -58,16 +60,13 @@ export default function WorkloadForm() {
     setAnalyzed(false);
 
     try {
-      const response = await fetch(
-        "/api/analyze-workload",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ description }),
-        }
-      );
+      const response = await fetch("/api/analyze-workload", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ description }),
+      });
 
       const result = await response.json();
 
@@ -79,9 +78,7 @@ export default function WorkloadForm() {
       setAnalyzed(true);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to analyze workload."
+        err instanceof Error ? err.message : "Unable to analyze workload.",
       );
     } finally {
       setLoading(false);
@@ -93,25 +90,18 @@ export default function WorkloadForm() {
     setError("");
 
     try {
-      const costs = calculateWorkloadCost(workload);
+      const costs = calculateCost(workload);
 
       const finalResult = {
         workload,
         ...costs,
       };
 
-      sessionStorage.setItem(
-        "tokenwise-result",
-        JSON.stringify(finalResult)
-      );
+      sessionStorage.setItem("tokenwise-result", JSON.stringify(finalResult));
 
       router.push("/results");
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Calculation failed."
-      );
+      setError(err instanceof Error ? err.message : "Calculation failed.");
     }
   };
 
@@ -126,7 +116,7 @@ export default function WorkloadForm() {
 
   const fields: {
     label: string;
-    key: keyof Workload;
+    key: keyof WorkloadFormData;
     placeholder: string;
     numeric?: boolean;
   }[] = [
@@ -162,9 +152,7 @@ export default function WorkloadForm() {
 
   return (
     <main className="min-h-screen bg-[#070B14] px-4 py-14 text-white sm:px-8">
-
       <div className="mx-auto max-w-5xl">
-
         {/* Heading */}
         <div className="mb-10">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/10 px-4 py-2 text-xs font-semibold text-blue-400">
@@ -180,24 +168,21 @@ export default function WorkloadForm() {
           </h1>
 
           <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400">
-            Describe your AI application in normal English.
-            TokenWise will extract your workload information
-            and prepare it for cost calculation.
+            Describe your AI application in normal English. TokenWise will
+            extract your workload information and prepare it for cost
+            calculation.
           </p>
         </div>
 
         {/* AI Description */}
         <section className="rounded-2xl border border-white/10 bg-[#0D1422] p-5 sm:p-7">
-
           <div className="mb-5 flex items-center gap-3">
             <div className="rounded-xl bg-blue-500/10 p-3 text-blue-400">
               <BrainCircuit size={24} />
             </div>
 
             <div>
-              <h2 className="font-semibold">
-                Describe your AI workload
-              </h2>
+              <h2 className="font-semibold">Describe your AI workload</h2>
               <p className="mt-1 text-xs text-slate-500">
                 Explain how your application uses AI.
               </p>
@@ -241,14 +226,11 @@ export default function WorkloadForm() {
         {/* Extracted information */}
         {analyzed && (
           <section className="mt-8 rounded-2xl border border-blue-500/20 bg-[#0D1422] p-5 sm:p-7">
-
             <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="text-emerald-400" size={20} />
-                  <h2 className="text-xl font-bold">
-                    Workload extracted
-                  </h2>
+                  <h2 className="text-xl font-bold">Workload extracted</h2>
                 </div>
 
                 <p className="mt-2 text-sm text-slate-400">
@@ -266,7 +248,6 @@ export default function WorkloadForm() {
             </div>
 
             <div className="grid gap-5 sm:grid-cols-2">
-
               {fields.map((field) => (
                 <div key={field.key}>
                   <label className="mb-2 block text-sm font-medium text-slate-300">
@@ -290,7 +271,7 @@ export default function WorkloadForm() {
                           ? e.target.value === ""
                             ? null
                             : Number(e.target.value)
-                          : e.target.value
+                          : e.target.value,
                       )
                     }
                     className={inputClass}
@@ -305,9 +286,7 @@ export default function WorkloadForm() {
 
                 <input
                   value={workload.taskType}
-                  onChange={(e) =>
-                    updateField("taskType", e.target.value)
-                  }
+                  onChange={(e) => updateField("taskType", e.target.value)}
                   placeholder="e.g. Customer support chatbot"
                   className={inputClass}
                 />
@@ -321,10 +300,7 @@ export default function WorkloadForm() {
                 <textarea
                   value={workload.qualityRequirements}
                   onChange={(e) =>
-                    updateField(
-                      "qualityRequirements",
-                      e.target.value
-                    )
+                    updateField("qualityRequirements", e.target.value)
                   }
                   placeholder="Describe your quality requirements..."
                   className={`${inputClass} min-h-24`}
@@ -337,9 +313,8 @@ export default function WorkloadForm() {
                 AI extraction successful
               </p>
               <p className="mt-1 text-xs leading-5 text-slate-400">
-                AI only extracted the workload details.
-                Cost calculation will be performed separately
-                using TypeScript.
+                AI only extracted the workload details. Cost calculation will be
+                performed separately using TypeScript.
               </p>
             </div>
 

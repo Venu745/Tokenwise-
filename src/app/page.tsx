@@ -26,7 +26,11 @@ export default function Home() {
 
       <HowItWorks />
 
-      <Workload onResultsCalculated={setResults} />
+      <Workload
+        onResultsCalculated={(result) =>
+          setResults(result as unknown as WorkloadResults)
+        }
+      />
 
       {results && <ResultsDashboard results={results} />}
 
