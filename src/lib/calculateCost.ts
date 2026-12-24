@@ -38,22 +38,7 @@ export interface CostBreakdown {
 }
 
 export const MODEL_PRICING: Record<string, ModelPricing> = {
-  /*
-    Add verified model prices here.
-    Prices are USD per 1 million tokens.
 
-    Example structure (not actual pricing):
-
-    "your-current-model": {
-      inputPricePerMillion: 0,
-      outputPricePerMillion: 0,
-    },
-
-    "your-cheaper-model": {
-      inputPricePerMillion: 0,
-      outputPricePerMillion: 0,
-    },
-  */
 };
 
 export const DEFAULT_OPTIMIZATION_SETTINGS: OptimizationSettings = {

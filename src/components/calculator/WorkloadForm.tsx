@@ -15,6 +15,9 @@ import { calculateCost } from "@/lib/calculateCost";
 
 type Workload = Parameters<typeof calculateCost>[0];
 type WorkloadFormData = Workload & {
+  provider: string | null;
+  monthlyRequests: number | null;
+  inputTokensPerRequest: number | null;
   outputTokensPerRequest: number | null;
   taskType: string;
   qualityRequirements: string;
@@ -22,7 +25,12 @@ type WorkloadFormData = Workload & {
 
 const initialWorkload: WorkloadFormData = {
   provider: null,
-  model: null,
+  model: "",
+  requestsPerMonth: 0,
+  inputTokens: 0,
+  outputTokens: 0,
+  repeatedPrompt: 0,
+  batchRequests: 0,
   monthlyRequests: null,
   inputTokensPerRequest: null,
   outputTokensPerRequest: null,
